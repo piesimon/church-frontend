@@ -1,69 +1,26 @@
-import Image from "next/image";
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import AppShell from "./components/AppShell";
+import { getMembers, getContributions, getEvents, type Member, type Contribution, type ChurchEvent } from "./lib/storage";
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+export default function DashboardPage() {
+  const [members,setMembers]=useState<Member[]>([]); const [contributions,setContributions]=useState<Contribution[]>([]); const [events,setEvents]=useState<ChurchEvent[]>([]);
+  useEffect(()=>{setMembers(getMembers());setContributions(getContributions());setEvents(getEvents());},[]);
+  const total=contributions.reduce((s,c)=>s+Number(c.amount||0),0);
+  const money=new Intl.NumberFormat("en-RW",{style:"currency",currency:"RWF",maximumFractionDigits:0});
+  return <AppShell title="Dashboard">
+    <div className="page-heading"><div><div className="eyebrow">OVERVIEW</div><h1>Welcome back, Administrator</h1><div className="muted">Here is what is happening in your church today.</div></div><Link className="btn" href="/members">＋ Add member</Link></div>
+    <div className="stats">
+      <div className="stat"><div className="stat-top">Total members <span className="stat-icon">♙</span></div><strong>{members.length}</strong><small>Registered members</small></div>
+      <div className="stat"><div className="stat-top">Contributions <span className="stat-icon">＄</span></div><strong>{money.format(total)}</strong><small>Recorded total</small></div>
+      <div className="stat"><div className="stat-top">Upcoming events <span className="stat-icon">▦</span></div><strong>{events.filter(e=>e.date>=new Date().toISOString().slice(0,10)).length}</strong><small>Scheduled activities</small></div>
+      <div className="stat"><div className="stat-top">Transactions <span className="stat-icon">↗</span></div><strong>{contributions.length}</strong><small>Contribution records</small></div>
     </div>
-  );
+    <div className="grid-2">
+      <section className="panel"><h2>Recent members</h2><div className="table-wrap"><table><thead><tr><th>Member</th><th>Ministry</th><th>Status</th></tr></thead><tbody>{members.slice(-5).reverse().map(m=><tr key={m.id}><td><div className="person"><span className="avatar">{m.name.slice(0,1).toUpperCase()}</span>{m.name}</div></td><td>{m.ministry}</td><td><span className="badge">{m.status}</span></td></tr>)}</tbody></table>{!members.length&&<div className="empty">No members yet. <Link href="/members">Add your first member →</Link></div>}</div></section>
+      <section className="panel"><h2>Upcoming events</h2>{events.filter(e=>e.date>=new Date().toISOString().slice(0,10)).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5).map(e=><div key={e.id} style={{padding:"12px 0",borderBottom:"1px solid #f0f2f6"}}><div style={{fontWeight:700,fontSize:13}}>{e.title}</div><div className="muted" style={{marginTop:5}}>{e.date} · {e.time} · {e.location}</div></div>)}{!events.length&&<div className="empty">No events scheduled yet. <Link href="/events">Create an event →</Link></div>}</section>
+    </div>
+    <div style={{marginTop:18}} className="panel"><h2>Quick actions</h2><div className="toolbar" style={{marginBottom:0}}><Link className="btn" href="/members">＋ Register member</Link><Link className="btn secondary" href="/contributions">＋ Record contribution</Link><Link className="btn secondary" href="/events">＋ Create event</Link></div></div>
+  </AppShell>;
 }
